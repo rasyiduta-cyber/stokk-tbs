@@ -29,6 +29,10 @@ small{color:var(--mute)}
 .btn.wa{background:#1f8f4a;margin-top:8px}
 label{display:block;font-weight:600;margin:12px 0 4px;font-size:.9rem}
 input,select{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);font:inherit;background:var(--card);color:var(--ink)}
+.pw-wrap{position:relative;display:flex;align-items:center}
+.pw-wrap input{padding-right:46px}
+.pw-eye{position:absolute;right:8px;background:none;border:0;padding:8px;cursor:pointer;color:var(--mute);display:flex;align-items:center;justify-content:center;border-radius:8px}
+.pw-eye:hover{color:var(--ink)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .big{font-size:1.5rem;font-weight:800;color:var(--g)}
 .out{color:var(--red)}.in{color:var(--g2)}
@@ -91,7 +95,7 @@ var state={
   busy:false
 };
 
-var tab="beranda",msg=null,per="bulan",ct="masuk";
+var tab="beranda",msg=null,per="bulan",ct="masuk",showPw=false;
 var BLN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 var BS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
@@ -113,6 +117,7 @@ function ds(d){if(!d)return"-";return d.slice(8,10)+" "+BS[+d.slice(5,7)-1]+" "+
 
 function isAdmin(){return state.profile&&state.profile.role==="admin"}
 function isMgmt(){return state.profile&&state.profile.role==="management"}
+function canExport(){return isAdmin()||isMgmt()}
 function canInput(){return state.profile&&(state.profile.role==="admin"||state.profile.role==="karyawan")}
 
 function activeTitik(){
@@ -215,16 +220,16 @@ function viewCatat(){
     return'<h2>Catat barang masuk atau keluar</h2><div class="card"><p class="out"><b>Titik Anda saat ini nonaktif atau belum diatur.</b> Hubungi Admin untuk mengaktifkan titik Anda.</p></div>';
   }
   var o=allowedTitik.map(function(t){return'<option value="'+esc(t.kode)+'">'+esc(ln(t.kode))+'</option>'}).join("");
-  return'<h2>Catat barang masuk atau keluar</h2><div class="card" style="max-width:520px"><label>Jenis</label><div class="seg'+(adm?'':' two')+'">'+
-    '<button data-a="ct" data-v="masuk" class="'+(ct==="masuk"?"on":"")+'">Masuk</button>'+
-    '<button data-a="ct" data-v="keluar" class="o '+(ct==="keluar"?"on":"")+'">Keluar</button>'+
-    (adm?'<button data-a="ct" data-v="koreksi" class="'+(kor?"on":"")+'">Koreksi stok</button>':'')+'</div>'+
+  return'<h2>Catat barang masuk atau keluar</h2><form class="card" style="max-width:520px" data-fsubmit="simpan"><label>Jenis</label><div class="seg'+(adm?'':' two')+'">'+
+    '<button type="button" data-a="ct" data-v="masuk" class="'+(ct==="masuk"?"on":"")+'">Masuk</button>'+
+    '<button type="button" data-a="ct" data-v="keluar" class="o '+(ct==="keluar"?"on":"")+'">Keluar</button>'+
+    (adm?'<button type="button" data-a="ct" data-v="koreksi" class="'+(kor?"on":"")+'">Koreksi stok</button>':'')+'</div>'+
     '<label for="cd">Tanggal</label><input id="cd" type="date" value="'+today()+'">'+
     '<label for="cl">Titik</label><select id="cl">'+o+'</select>'+
     '<label for="ck">'+(kor?"Stok sebenarnya di gudang (Kg)":"Jumlah (Kg)")+'</label><input id="ck" type="number" inputmode="decimal" min="0" step="any">'+
     '<label for="cn">'+(kor?"Alasan koreksi (wajib diisi)":"Catatan (boleh kosong)")+'</label><input id="cn" placeholder="'+(kor?"Contoh: susut, salah timbang, stok habis":"Contoh: truk KT 1234 atau kirim ke pabrik")+'">'+
     (kor?'<p><small>Stok tercatat sekarang: '+activeCodes().map(function(l){return ln(l)+" "+num(stk(l))+" Kg"}).join(", ")+'. Isi 0 untuk mengosongkan stok titik yang dipilih.</small></p>':"")+
-    note()+'<div style="height:14px"></div><button class="btn" data-a="simpan"'+(state.busy?' disabled':'')+'>'+(state.busy?'Menyimpan...':'Simpan')+'</button></div>';
+    note()+'<div style="height:14px"></div><button type="submit" id="btn-simpan" class="btn" data-a="simpan"'+(state.busy?' disabled':'')+'>'+(state.busy?'Menyimpan...':'Simpan')+'</button></form>';
 }
 
 function range(){
@@ -284,6 +289,7 @@ function rtab(o){
 }
 
 function exportExcel(D){
+  if(!canExport())return;
   if(typeof XLSX==="undefined"){setMsg("e","Library Excel belum termuat. Pastikan terhubung ke internet lalu coba lagi.");render();return}
   var m=D.slice(0,7),a=sums(function(x){return x.tanggal===D}),b=sums(function(x){return x.tanggal.slice(0,7)===m&&x.tanggal<=D});
   var blnTahun=BLN[+D.slice(5,7)-1].toUpperCase()+" "+D.slice(0,4);
@@ -381,6 +387,7 @@ function filt(){
 }
 
 function exportRiwayatExcel(){
+  if(!canExport())return;
   if(typeof XLSX==="undefined"){setMsg("e","Library Excel belum termuat. Pastikan terhubung ke internet lalu coba lagi.");render();return}
   var L=filt();
   if(!L.length){setMsg("e","Tidak ada data riwayat untuk diunduh.");render();return}
@@ -477,23 +484,23 @@ function exportRiwayatExcel(){
 }
 
 function viewLaporan(){
-  var D=rd,m=D.slice(0,7),a=sums(function(x){return x.tanggal===D}),b=sums(function(x){return x.tanggal.slice(0,7)===m&&x.tanggal<=D});
+  var D=rd,m=D.slice(0,7),a=sums(function(x){return x.tanggal===D}),b=sums(function(x){return x.tanggal.slice(0,7)===m&&x.tanggal<=D}),exp=canExport();
   return'<h2>Laporan Perolehan TBS</h2><div style="max-width:640px"><label for="rd">Pilih tanggal laporan</label><input id="rd" data-f="rd" type="date" value="'+D+'"><div style="height:14px"></div>'+
     '<div class="rp"><div class="rp-h"><b>CV. Berkah Bangunan Property</b>Divisi Trading - TBS<br>Bulan '+BLN[+D.slice(5,7)-1]+' '+D.slice(0,4)+'</div><div class="rp-s">A. Perolehan hari ini, '+ds(D)+'</div>'+rtab(a)+'</div>'+
     '<div class="rp"><div class="rp-s">B. Total dari tanggal 01 sampai '+ds(D)+'</div>'+rtab(b)+'</div>'+
-    '<button class="btn wa" data-a="excel">Download Laporan Harian & Kumulatif (.xlsx)</button>'+
-    '<button class="btn ghost" style="margin-top:8px" data-a="tab" data-v="riwayat">Lihat & Download Laporan Keseluruhan Riwayat &rarr;</button>'+note()+'</div>';
+    (exp?'<button class="btn wa" data-a="excel">Download Laporan Harian & Kumulatif (.xlsx)</button>':'')+
+    '<button class="btn ghost" style="margin-top:8px" data-a="tab" data-v="riwayat">Lihat Laporan Keseluruhan Riwayat &rarr;</button>'+note()+'</div>';
 }
 
 function viewRiwayat(){
-  var adm=isAdmin(),L=filt(),mi=0,ke=0;
+  var adm=isAdmin(),exp=canExport(),L=filt(),mi=0,ke=0;
   L.forEach(function(x){if(!x.koreksi){if(x.jenis==="masuk")mi+=Number(x.kg||0);else ke+=Number(x.kg||0)}});
   var lo='<option value="">Semua titik aktif</option>'+activeTitik().map(function(t){return'<option value="'+esc(t.kode)+'"'+(F.loc===t.kode?" selected":"")+'>'+esc(ln(t.kode))+'</option>'}).join("");
   var h='<h2>Laporan Keseluruhan & Riwayat Input</h2>'+
     '<div class="card"><div class="row" style="margin-bottom:6px"><b>Filter Rentang Waktu & Titik</b>'+(F.from||F.to||F.loc||F.type?'<button class="btn ghost sm" data-a="resetf">Tampilkan Semua Waktu</button>':'<small>Diurutkan kronologis dari terlama ke terbaru</small>')+'</div>'+
     '<div class="fl"><div><label for="f1">Dari Tanggal</label><input id="f1" data-f="from" type="date" value="'+F.from+'"></div><div><label for="f2">Sampai Tanggal</label><input id="f2" data-f="to" type="date" value="'+F.to+'"></div><div><label for="f3">Titik</label><select id="f3" data-f="loc">'+lo+'</select></div><div><label for="f4">Jenis</label><select id="f4" data-f="type"><option value="">Masuk dan keluar</option><option value="masuk"'+(F.type==="masuk"?" selected":"")+'>Masuk</option><option value="keluar"'+(F.type==="keluar"?" selected":"")+'>Keluar</option></select></div></div></div>'+
     '<div class="grid" style="margin-bottom:12px">'+card("Total data tampil",L.length+" Baris")+card("Total masuk",mi,"in")+card("Total keluar",ke,"out")+card("Selisih (masuk - keluar)",mi-ke)+'</div>'+
-    '<div class="row" style="margin:12px 0;flex-wrap:wrap"><button class="btn wa sm" style="margin:0" data-a="excelriwayat">Download Excel Keseluruhan (.xlsx)</button><button class="btn ghost sm" data-a="csv">Salin CSV</button></div>';
+    (exp?'<div class="row" style="margin:12px 0;flex-wrap:wrap"><button class="btn wa sm" style="margin:0" data-a="excelriwayat">Download Excel Keseluruhan (.xlsx)</button><button class="btn ghost sm" data-a="csv">Salin CSV</button></div>':'');
   if(!L.length)return h+'<div class="empty">Tidak ada catatan untuk filter ini.</div>'+note();
   h+='<div class="tw"><table><thead><tr><th>No.</th><th>Tanggal</th><th>Bulan & Tahun</th><th>Titik</th><th>Jenis</th><th>Kg</th><th>Oleh</th><th>Catatan</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>';
   L.forEach(function(x,idx){
@@ -519,11 +526,13 @@ function viewAdmin(){
 }
 
 function viewLogin(){
-  return'<div class="login"><h1>Trading-TBS BPP</h1>'+
+  var eyeOpen='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var eyeOff='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+  return'<form class="login" data-fsubmit="login"><h1>Trading-TBS BPP</h1>'+
     '<label for="u">Email</label><input id="u" type="email" autocapitalize="none" autocomplete="username" placeholder="contoh: lrb01@tbsbpp.com">'+
-    '<label for="p">Password</label><input id="p" type="password" autocomplete="current-password">'+
+    '<label for="p">Password</label><div class="pw-wrap"><input id="p" type="'+(showPw?"text":"password")+'" autocomplete="current-password"><button type="button" class="pw-eye" data-a="togglepw" title="'+(showPw?"Sembunyikan password":"Lihat password")+'">'+(showPw?eyeOff:eyeOpen)+'</button></div>'+
     note()+'<div style="height:16px"></div>'+
-    '<button class="btn" data-a="login"'+(state.busy?' disabled':'')+'>'+(state.busy?'Memproses...':'Masuk')+'</button></div>';
+    '<button type="submit" id="btn-login" class="btn" data-a="login"'+(state.busy?' disabled':'')+'>'+(state.busy?'Memproses...':'Masuk')+'</button></form>';
 }
 
 function render(){
@@ -553,6 +562,14 @@ function copy(t,okt){
   try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}
 }
 
+document.addEventListener("submit",function(e){
+  var act=e.target.dataset&&e.target.dataset.fsubmit;
+  if(!act)return;
+  e.preventDefault();
+  var btn=e.target.querySelector('[data-a="'+act+'"]');
+  if(btn&&!btn.disabled)btn.click();
+});
+
 document.addEventListener("change",function(e){
   var f=e.target.dataset&&e.target.dataset.f;if(!f)return;
   var v=e.target.value;
@@ -566,10 +583,19 @@ document.addEventListener("click",async function(e){
   var b=e.target.closest("[data-a]");if(!b)return;
   var a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;
 
+  if(a==="togglepw"){
+    var uVal=$("u")?$("u").value:"",pVal=$("p")?$("p").value:"";
+    showPw=!showPw;render();
+    if($("u"))$("u").value=uVal;
+    if($("p")){$("p").value=pVal;$("p").focus();}
+    return;
+  }
+
   if(a==="excel"){exportExcel(rd);return}
   if(a==="excelriwayat"){exportRiwayatExcel();return}
   if(a==="resetf"){F={from:"",to:"",loc:"",type:""};render();return}
   if(a==="csv"){
+    if(!canExport())return;
     var csvRows=filt().map(function(x,idx){
       return[idx+1,x.tanggal,ln(x.titik),(x.koreksi?"koreksi ":"")+x.jenis,x.kg,userName(x.dibuat_oleh),'"'+String(x.catatan||"").replace(/"/g,'""')+'"'].join(",");
     });
@@ -587,13 +613,13 @@ document.addEventListener("click",async function(e){
     state.user=res.data.user;
     state.loading=true;render();
     await fetchAllData();
-    state.loading=false;tab="beranda";ct="masuk";render();
+    state.loading=false;tab="beranda";ct="masuk";showPw=false;render();
     return;
   }
 
   if(a==="keluar"){
     await sb.auth.signOut();
-    state.user=null;state.profile=null;state.catatan=[];
+    state.user=null;state.profile=null;state.catatan=[];showPw=false;
     render();return;
   }
 
