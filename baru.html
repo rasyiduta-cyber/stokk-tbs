@@ -181,7 +181,7 @@ dc();d.rect(M,y,CW,n*RH);return y+n*RH}
 ik(TX);ft("bold",13);d.text("A.  Perolehan tanggal "+tg,M,272);var y=tabel(282,a);
 ik(TX);ft("bold",13);d.text("B.  Akumulasi tanggal 01 s/d "+tg,M,y+26);y=tabel(y+36,b);
 ik(MU);ft("normal",9.5);d.text("Keterangan: Sentral = gudang utama. RB = titik Ramp-Berkah di wilayah setempat. Satuan Kg (kilogram).",M,y+22);
-var fy=Math.max(790,y+38);if(fy>815){d.addPage();fy=60}dc();d.line(M,fy,W-M,fy);ft("normal",8.5);d.text("Dibuat otomatis oleh aplikasi Stok TBS.",M,fy+14);return d}
+return d}
 function rtab(o){var h='<div class="tw"><table><thead><tr><th>Keterangan</th><th>Jumlah</th></tr></thead><tbody><tr><td><b>Sentral</b><br><small>Gudang utama</small></td><td><b>'+num(o.S)+' Kg</b></td></tr><tr><td colspan="2" style="background:var(--bg);color:var(--mute);font-weight:700">RB (Ramp-Berkah)</td></tr>';
 S.rbs.forEach(function(r){h+='<tr class="sub"><td>RB '+r+'</td><td>'+num(o[r])+' Kg</td></tr>'});
 return h+'<tr class="tot"><td>Total semua RB</td><td>'+num(o.rb)+' Kg</td></tr><tr class="grand"><td>Total Sentral + RB</td><td>'+num(o.all)+' Kg</td></tr></tbody></table></div>'}
