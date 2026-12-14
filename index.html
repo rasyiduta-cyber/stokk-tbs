@@ -88,10 +88,8 @@ nav button.on{color:var(--g);box-shadow:inset 0 3px 0 var(--oil)}
 .maint-badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:.8rem;font-weight:700;background:#fef3c7;color:#92400e;margin-bottom:10px}
 .maint-wrap h1{margin:0 0 8px;color:var(--g);font-size:1.65rem}
 .maint-wrap p{margin:0 0 18px;color:var(--mute)}
-.sop-box{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
-.sop-box b{display:block;color:var(--g);margin-bottom:4px}
-.sop-box ul{margin:4px 0 0 18px;padding:0}
-.sop-box li{margin-bottom:4px;font-size:.92rem}
+.cs-box{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:10px}
+.cs-num{font-size:1.4rem;font-weight:800;color:var(--g);margin:6px 0}
 .badge.kor{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}
 </style>
 </head>
@@ -101,6 +99,8 @@ nav button.on{color:var(--g);box-shadow:inset 0 3px 0 var(--oil)}
 var SUPABASE_URL="https://wtfyocrcryuocwlkiacy.supabase.co";
 var SUPABASE_KEY="sb_publishable_77LmSzIMtC0GVS21n6Ar8Q_tBurUeLs";
 var sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+var CS_PHONE="085257716280";
+var CS_WA="6285257716280";
 
 var state={
   user:null,
@@ -321,30 +321,26 @@ function viewBeranda(){
 }
 
 function viewCatat(){
-  var adm=isAdmin(),kor=ct==="koreksi";
+  if(ct!=="masuk"&&ct!=="keluar")ct="masuk";
   var allowedTitik=activeTitik();
   if(!allowedTitik.length){
     return'<h2>Catat Beli / Jual TBS</h2><div class="card"><p class="out"><b>Titik Anda saat ini nonaktif atau belum diatur.</b> Hubungi Admin untuk mengaktifkan titik Anda.</p></div>';
   }
   var o=allowedTitik.map(function(t){return'<option value="'+esc(t.kode)+'">'+esc(ln(t.kode))+'</option>'}).join("");
-  var lblJenis=ct==="masuk"?"Masuk (Beli TBS)":ct==="keluar"?"Keluar (Jual TBS)":"Koreksi Stok";
+  var lblJenis=ct==="masuk"?"Masuk (Beli TBS)":"Keluar (Jual TBS)";
   var lblHarga=ct==="masuk"?"Harga Beli Satuan (Rp / Kg)":"Harga Jual Satuan (Rp / Kg)";
   var lblTotal=ct==="masuk"?"Total Rupiah Beli (Otomatis Potong Kas):":"Total Rupiah Jual (Otomatis Tambah Kas):";
   var dVal=normalizeIsoDate(catatDate||today());
 
-  return'<h2>Catat '+lblJenis+'</h2><form id="form-catat" class="card" style="max-width:540px" data-fsubmit="simpan"><label>Jenis Transaksi</label><div class="seg'+(adm?'':' two')+'">'+
+  return'<h2>Catat '+lblJenis+'</h2><form id="form-catat" class="card" style="max-width:540px" data-fsubmit="simpan"><label>Jenis Transaksi</label><div class="seg two">'+
     '<button type="button" data-a="ct" data-v="masuk" class="'+(ct==="masuk"?"on":"")+'">Masuk (Beli)</button>'+
-    '<button type="button" data-a="ct" data-v="keluar" class="o '+(ct==="keluar"?"on":"")+'">Keluar (Jual)</button>'+
-    (adm?'<button type="button" data-a="ct" data-v="koreksi" class="'+(kor?"on":"")+'">Koreksi stok</button>':'')+'</div>'+
+    '<button type="button" data-a="ct" data-v="keluar" class="o '+(ct==="keluar"?"on":"")+'">Keluar (Jual)</button></div>'+
     '<div class="row" style="margin-top:12px"><label for="cd" style="margin:0">Tanggal</label><button type="button" class="btn ghost sm" data-a="resetcd">Hari Ini (WITA)</button></div><input id="cd" type="date" value="'+dVal+'">'+
     '<label for="cl">Titik / Lokasi</label><select id="cl">'+o+'</select>'+
-    '<label for="ck">'+(kor?"Stok sebenarnya di gudang (Kg)":"Berat TBS (Kg)")+'</label><input id="ck" type="text" inputmode="decimal" data-fmt="dec" placeholder="Contoh: 1.250">'+
-    (!kor?
-      '<label for="ch">'+lblHarga+'</label><input id="ch" type="text" inputmode="numeric" data-fmt="int" placeholder="Contoh: 2.650 (isi 0 jika belum ada harga)">'+
-      '<div class="calc-box"><div><small>'+lblTotal+'</small><br><b id="calc-tot">Rp 0</b></div><small id="calc-formula">0 Kg × Rp 0</small></div>'
-    :'')+
-    '<label for="cn">'+(kor?"Alasan koreksi (wajib diisi)":"Catatan / Keterangan (boleh kosong)")+'</label><input id="cn" placeholder="'+(kor?"Contoh: susut, salah timbang, stok habis":"Contoh: truk KT 1234 atau kirim ke PKS")+'">'+
-    (kor?'<p><small>Stok tercatat sekarang: '+activeCodes().map(function(l){return ln(l)+" "+num(stk(l))+" Kg"}).join(", ")+'. Isi 0 untuk mengosongkan stok titik yang dipilih.</small></p>':"")+
+    '<label for="ck">Berat TBS (Kg)</label><input id="ck" type="text" inputmode="decimal" data-fmt="dec" placeholder="Contoh: 1.250">'+
+    '<label for="ch">'+lblHarga+'</label><input id="ch" type="text" inputmode="numeric" data-fmt="int" placeholder="Contoh: 2.650 (isi 0 jika belum ada harga)">'+
+    '<div class="calc-box"><div><small>'+lblTotal+'</small><br><b id="calc-tot">Rp 0</b></div><small id="calc-formula">0 Kg × Rp 0</small></div>'+
+    '<label for="cn">Catatan / Keterangan (boleh kosong)</label><input id="cn" placeholder="Contoh: truk KT 1234 atau kirim ke PKS">'+
     '<small style="display:block;margin-top:8px">Tekan <b>Enter</b> untuk pindah ke kolom berikutnya; klik <b>Simpan Transaksi</b> untuk menyimpan.</small>'+
     note()+'<div style="height:14px"></div><button type="submit" id="btn-simpan" class="btn" data-a="simpan"'+(state.busy?' disabled':'')+'>'+(state.busy?'Menyimpan...':'Simpan Transaksi')+'</button></form>';
 }
@@ -927,41 +923,16 @@ function viewAdmin(){
   return h+'</div>'+note();
 }
 
-function buildClosingReport(){
-  var t=today();
-  var sStk=stk("S");
-  var lrbTot=activeLrbs().reduce(function(acc,r){return acc+stk(r.kode)},0);
-  var kasNow=totalSaldoKas();
-  return[
-    "*LAPORAN PENUTUPAN & STATUS SISTEM ("+ds(t)+" • WITA)*",
-    "• Sentral: *"+num(sStk)+" Kg* (pembersihan data terverifikasi)",
-    "• LRB 04 (12 Des 2026): selaras dengan rekap Kak Erna (termasuk DARSIM 110 Kg id=104 & id=263)",
-    "• LRB 02: tidak ada anomali khusus pada pengecekan",
-    "• Total Stok All-LRB Aktif: *"+num(lrbTot)+" Kg*",
-    "• Saldo Kas Saat Ini: *"+rp(kasNow)+"*",
-    "• Status index.html: WITA (UTC+8), format ribuan otomatis, anti-double-click, badge Koreksi, Bantuan / SOP, dan saklar IS_MAINTENANCE siap pakai",
-    "• Catatan lanjutan: verifikasi silang baris LRB 03 (14 Des jam 21:18–21:24 vs 20:18–20:24) & rekap Kak Nadia sebelum tindakan hapus data apa pun"
-  ].join("\n");
-}
-
-function viewSop(){
-  return'<h2>Bantuan & SOP Operasional (WITA / UTC+8)</h2>'+
-    '<div class="card">'+
-      '<div class="sop-box"><b>1. Aturan Waktu & Input Harian</b><ul>'+
-        '<li>Semua tanggal dan jam transaksi mengacu pada <b>WITA (UTC+8)</b>.</li>'+
-        '<li>Ketik berat dan nominal rupiah langsung dengan angka—titik ribuan otomatis muncul dan total rupiah dihitung otomatis.</li>'+
-        '<li>Menekan <b>Enter</b> di kolom input akan memindahkan fokus ke kolom berikutnya; gunakan tombol <b>Simpan Transaksi</b> (yang memiliki perlindungan <i>anti-double-click</i>) untuk menyimpan.</li>'+
-      '</ul></div>'+
-      '<div class="sop-box"><b>2. Keamanan Data & Mutasi Kas (Anti-Salah / Anti-Duplikat)</b><ul>'+
-        '<li>Jangan menghapus baris <code>catatan</code> atau <code>mutasi_kas</code> secara impulsif tanpa mencocokkan total tonase, nominal, dan rekap fisik (Kak Erna / Kak Nadia).</li>'+
-        '<li>Setiap transaksi TBS menyertakan <code>client_id</code> agar percobaan kirim ulang tidak menggandakan data.</li>'+
-        '<li>Baris hasil penyesuaian stok tampil dengan penanda badge <b>Koreksi</b> agar mudah dilacak.</li>'+
-      '</ul></div>'+
-      '<div class="sop-box"><b>3. Panduan Deploy & Mode Maintenance</b><ul>'+
-        '<li>Saat jadwal pembaruan <code>index.html</code>, atur <code>IS_MAINTENANCE = true</code> sebelum unggah agar halaman maintenance tampil di <code>tbsbbp.com</code>.</li>'+
-        '<li>Setelah file baru terpasang, kembalikan <code>IS_MAINTENANCE = false</code> dan unggah ulang, lalu cek saldo kas, stok titik, dan riwayat.</li>'+
-      '</ul></div>'+
-      '<button type="button" class="btn wa" data-a="copyclosing">Salin Ringkasan Laporan Penutupan (Siap Kirim)</button>'+
+function viewCs(){
+  return'<h2>Kontak Customer Service (CS)</h2>'+
+    '<div class="card" style="max-width:520px">'+
+      '<div class="cs-box">'+
+        '<small>Layanan Bantuan & Kendala Operasional</small>'+
+        '<div class="cs-num">'+esc(CS_PHONE)+'</div>'+
+        '<small>Hubungi nomor CS di atas jika ada kendala pencatatan, kas, atau akses akun.</small>'+
+      '</div>'+
+      '<a class="btn wa" href="https://wa.me/'+CS_WA+'" target="_blank" rel="noreferrer">Chat WhatsApp CS ('+esc(CS_PHONE)+')</a>'+
+      '<button type="button" class="btn ghost" style="margin-top:8px" data-a="copycs">Salin Nomor CS ('+esc(CS_PHONE)+')</button>'+
       note()+
     '</div>';
 }
@@ -997,13 +968,13 @@ function render(){
   a.className=state.user&&state.profile?"in":"";
   if(!state.user||!state.profile){a.innerHTML=viewLogin();msg=null;return}
 
-  var viewMap={beranda:viewBeranda,catat:viewCatat,margin:viewMargin,kas:viewMutasiKas,rekap:viewRekap,laporan:viewLaporan,riwayat:viewRiwayat,sop:viewSop,admin:viewAdmin};
+  var viewMap={beranda:viewBeranda,catat:viewCatat,margin:viewMargin,kas:viewMutasiKas,rekap:viewRekap,laporan:viewLaporan,riwayat:viewRiwayat,cs:viewCs,admin:viewAdmin};
   if(!viewMap[tab])tab="beranda";
   var v=viewMap[tab]();
 
   var tabs=[["beranda","Beranda"]];
   if(canInput())tabs.push(["catat","Catat"]);
-  tabs.push(["margin","Margin"],["kas","Mutasi Kas"],["rekap","Rekap"],["laporan","Laporan"],["riwayat","Riwayat"],["sop","Bantuan / SOP"]);
+  tabs.push(["margin","Margin"],["kas","Mutasi Kas"],["rekap","Rekap"],["laporan","Laporan"],["riwayat","Riwayat"],["cs","CS ("+CS_PHONE+")"]);
   if(isAdmin())tabs.push(["admin","Admin"]);
 
   var rolTxt=isAdmin()?"Admin":isMgmt()?"Management (Akses Penuh Monitoring)":"Karyawan ("+ln(state.profile.titik||"")+")";
@@ -1108,7 +1079,7 @@ document.addEventListener("click",async function(e){
   if(a==="excel"){exportExcel(rd);return}
   if(a==="excelkas"){exportKasExcel();return}
   if(a==="wareport"){copy(buildWaReport(rd),"Ringkasan laporan tersalin! Siap ditempel ke WhatsApp.");return}
-  if(a==="copyclosing"){copy(buildClosingReport(),"Ringkasan laporan penutupan tersalin! Siap ditempel.");return}
+  if(a==="copycs"){copy(CS_PHONE,"Nomor CS "+CS_PHONE+" berhasil disalin!");return}
   if(a==="excelriwayat"){exportRiwayatExcel();return}
   if(a==="resetf"){F={from:"",to:"",loc:"",type:""};render();return}
   if(a==="resetmg"){MG={from:"",to:"",uid:""};render();return}
@@ -1155,7 +1126,7 @@ document.addEventListener("click",async function(e){
   if(a==="ct"){
     var k={d:$("cd")?normalizeIsoDate($("cd").value):catatDate,l:$("cl").value,k:$("ck").value,h:$("ch")?$("ch").value:"",n:$("cn").value};
     catatDate=k.d;
-    ct=v;render();
+    ct=v==="keluar"?"keluar":"masuk";render();
     if($("cd"))$("cd").value=k.d;
     if($("cl"))$("cl").value=k.l;
     if($("ck"))$("ck").value=k.k;
@@ -1192,26 +1163,16 @@ document.addEventListener("click",async function(e){
 
     var d=normalizeIsoDate($("cd")?$("cd").value:catatDate);
     catatDate=d;
+    var jenisAktif=ct==="keluar"?"keluar":"masuk";
     var l=$("cl").value,kg=parseNum($("ck").value),hrg=$("ch")?parseNum($("ch").value):0,catTxt=$("cn").value.trim();
 
     if(isKaryawan()&&l!==state.profile.titik){state.busy=false;setMsg("e","Anda hanya dapat mencatat untuk titik "+ln(state.profile.titik||"")+".");render();return}
     var totRp=Math.round(kg*hrg);
-    var row=null,okMsg="";
 
-    if(ct==="koreksi"){
-      var df=Math.round((kg-stk(l))*1000)/1000;
-      if(!isAdmin()){state.busy=false;setMsg("e","Koreksi stok hanya untuk admin.");render();return}
-      if(!d||!(kg>=0)){state.busy=false;setMsg("e","Isi tanggal dan stok sebenarnya (angka 0 atau lebih).");render();return}
-      if(!catTxt){state.busy=false;setMsg("e","Isi alasan koreksi supaya bisa dilacak.");render();return}
-      if(df===0){state.busy=false;setMsg("k","Stok "+ln(l)+" sudah sama dengan hitungan kamu ("+num(kg)+" Kg). Tidak ada yang diubah.");render();return}
-      row={tanggal:d,titik:l,jenis:df>0?"masuk":"keluar",kg:Math.abs(df),koreksi:true,harga_satuan:0,total_rp:0,catatan:"Koreksi stok: "+catTxt,dibuat_oleh:state.user.id,client_id:uuid()};
-      okMsg="Stok "+ln(l)+" dikoreksi menjadi "+num(kg)+" Kg.";
-    }else{
-      if(!d||!(kg>0)){state.busy=false;setMsg("e","Isi tanggal dan berat Kg (angka lebih dari 0).");render();return}
-      if(ct==="keluar"&&kg>stk(l)){state.busy=false;setMsg("e","Stok "+ln(l)+" tidak cukup. Sisa "+num(stk(l))+" Kg.");render();return}
-      row={tanggal:d,titik:l,jenis:ct,kg:kg,koreksi:false,harga_satuan:hrg,total_rp:totRp,catatan:catTxt||null,dibuat_oleh:state.user.id,client_id:uuid()};
-      okMsg="Tersimpan: "+(ct==="masuk"?"Beli":"Jual")+" "+num(kg)+" Kg di "+ln(l)+(totRp>0?" ("+rp(totRp)+")":"")+".";
-    }
+    if(!d||!(kg>0)){state.busy=false;setMsg("e","Isi tanggal dan berat Kg (angka lebih dari 0).");render();return}
+    if(jenisAktif==="keluar"&&kg>stk(l)){state.busy=false;setMsg("e","Stok "+ln(l)+" tidak cukup. Sisa "+num(stk(l))+" Kg.");render();return}
+    var row={tanggal:d,titik:l,jenis:jenisAktif,kg:kg,koreksi:false,harga_satuan:hrg,total_rp:totRp,catatan:catTxt||null,dibuat_oleh:state.user.id,client_id:uuid()};
+    var okMsg="Tersimpan: "+(jenisAktif==="masuk"?"Beli":"Jual")+" "+num(kg)+" Kg di "+ln(l)+(totRp>0?" ("+rp(totRp)+")":"")+".";
 
     render();
     var ins=await sb.from("catatan").insert(row).select().single();
@@ -1224,10 +1185,10 @@ document.addEventListener("click",async function(e){
       setMsg("e","Gagal menyimpan ke database: "+ins.error.message);
       render();return;
     }
-    if(ct!=="koreksi"&&totRp>0){
-      var kasJenis=ct==="masuk"?"keluar":"masuk";
-      var kasSumber=ct==="masuk"?"beli_tbs":"jual_tbs";
-      var kasKet=(ct==="masuk"?"Beli TBS ":"Jual TBS ")+num(kg)+" Kg @ "+rp(hrg)+"/Kg"+(catTxt?" — "+catTxt:"");
+    if(totRp>0){
+      var kasJenis=jenisAktif==="masuk"?"keluar":"masuk";
+      var kasSumber=jenisAktif==="masuk"?"beli_tbs":"jual_tbs";
+      var kasKet=(jenisAktif==="masuk"?"Beli TBS ":"Jual TBS ")+num(kg)+" Kg @ "+rp(hrg)+"/Kg"+(catTxt?" — "+catTxt:"");
       var kasPayload={
         tanggal:d,
         jam:nowTime(),
