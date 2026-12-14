@@ -128,8 +128,15 @@ function p2(n){return("0"+n).slice(-2)}
 function fmt(d){return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
 function today(){return fmt(nowWitaDate())}
 function nowTime(){var d=nowWitaDate();return p2(d.getHours())+":"+p2(d.getMinutes())}
-function addD(s,n){var d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return fmt(d)}
-function dow(s){return(new Date(s+"T12:00:00").getDay()+6)%7}
+function normalizeIsoDate(val){
+  var s=String(val||"").trim();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;
+  var m=s.match(/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})$/);
+  if(m)return m[3]+"-"+m[2]+"-"+m[1];
+  return today();
+}
+function addD(s,n){var base=normalizeIsoDate(s);var d=new Date(base+"T12:00:00");d.setDate(d.getDate()+n);return fmt(d)}
+function dow(s){var base=normalizeIsoDate(s);return(new Date(base+"T12:00:00").getDay()+6)%7}
 function uuid(){return(window.crypto&&crypto.randomUUID)?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){var r=Math.random()*16|0,v=c=="x"?r:(r&0x3|0x8);return v.toString(16)})}
 
 function parseNum(val){
@@ -171,8 +178,7 @@ function formatNumInputEl(el,allowDec){
   if(cur!==formatted)el.value=formatted;
 }
 
-
-var ra=today(),rd=today(),F={from:"",to:"",loc:"",type:""};
+var ra=today(),rd=today(),catatDate=today(),F={from:"",to:"",loc:"",type:""};
 var MK={mode:"semua",val:today(),jenis:"",titik:""};
 var MG={from:"",to:"",uid:""};
 
@@ -324,12 +330,13 @@ function viewCatat(){
   var lblJenis=ct==="masuk"?"Masuk (Beli TBS)":ct==="keluar"?"Keluar (Jual TBS)":"Koreksi Stok";
   var lblHarga=ct==="masuk"?"Harga Beli Satuan (Rp / Kg)":"Harga Jual Satuan (Rp / Kg)";
   var lblTotal=ct==="masuk"?"Total Rupiah Beli (Otomatis Potong Kas):":"Total Rupiah Jual (Otomatis Tambah Kas):";
+  var dVal=normalizeIsoDate(catatDate||today());
 
-  return'<h2>Catat '+lblJenis+'</h2><form class="card" style="max-width:540px" data-fsubmit="simpan"><label>Jenis Transaksi</label><div class="seg'+(adm?'':' two')+'">'+
+  return'<h2>Catat '+lblJenis+'</h2><form id="form-catat" class="card" style="max-width:540px" data-fsubmit="simpan"><label>Jenis Transaksi</label><div class="seg'+(adm?'':' two')+'">'+
     '<button type="button" data-a="ct" data-v="masuk" class="'+(ct==="masuk"?"on":"")+'">Masuk (Beli)</button>'+
     '<button type="button" data-a="ct" data-v="keluar" class="o '+(ct==="keluar"?"on":"")+'">Keluar (Jual)</button>'+
     (adm?'<button type="button" data-a="ct" data-v="koreksi" class="'+(kor?"on":"")+'">Koreksi stok</button>':'')+'</div>'+
-    '<label for="cd">Tanggal</label><input id="cd" type="date" value="'+today()+'">'+
+    '<div class="row" style="margin-top:12px"><label for="cd" style="margin:0">Tanggal</label><button type="button" class="btn ghost sm" data-a="resetcd">Hari Ini (WITA)</button></div><input id="cd" type="date" value="'+dVal+'">'+
     '<label for="cl">Titik / Lokasi</label><select id="cl">'+o+'</select>'+
     '<label for="ck">'+(kor?"Stok sebenarnya di gudang (Kg)":"Berat TBS (Kg)")+'</label><input id="ck" type="text" inputmode="decimal" data-fmt="dec" placeholder="Contoh: 1.250">'+
     (!kor?
@@ -338,6 +345,7 @@ function viewCatat(){
     :'')+
     '<label for="cn">'+(kor?"Alasan koreksi (wajib diisi)":"Catatan / Keterangan (boleh kosong)")+'</label><input id="cn" placeholder="'+(kor?"Contoh: susut, salah timbang, stok habis":"Contoh: truk KT 1234 atau kirim ke PKS")+'">'+
     (kor?'<p><small>Stok tercatat sekarang: '+activeCodes().map(function(l){return ln(l)+" "+num(stk(l))+" Kg"}).join(", ")+'. Isi 0 untuk mengosongkan stok titik yang dipilih.</small></p>':"")+
+    '<small style="display:block;margin-top:8px">Tekan <b>Enter</b> untuk pindah ke kolom berikutnya; klik <b>Simpan Transaksi</b> untuk menyimpan.</small>'+
     note()+'<div style="height:14px"></div><button type="submit" id="btn-simpan" class="btn" data-a="simpan"'+(state.busy?' disabled':'')+'>'+(state.busy?'Menyimpan...':'Simpan Transaksi')+'</button></form>';
 }
 
@@ -562,7 +570,7 @@ function exportKasExcel(){
 }
 
 function range(){
-  var a=ra,s,e;
+  var a=normalizeIsoDate(ra),s,e;
   if(per==="hari")s=e=a;
   else if(per==="minggu"){s=addD(a,-dow(a));e=addD(s,6)}
   else{s=a.slice(0,8)+"01";e=fmt(new Date(+a.slice(0,4),+a.slice(5,7),0))}
@@ -844,8 +852,8 @@ function exportRiwayatExcel(){
 
   for(var c=0;c<9;c++){setC(r,c,"",stSubL);setC(r+1,c,"",stSubL);setC(r+2,c,"",stGrdL);}
   setC(r,0,"TOTAL BARANG MASUK (PERIODE TERFILTER)",stSubL);merges.push({s:{r:r,c:0},e:{r:r,c:4}});setC(r,5,totMasuk,stSubR,'#,##0" Kg  "');setC(r,8,L.length+" total baris data",stSubL);rowHeights[r]={hpt:22};r++;
-  setC(r,0,"TOTAL BARANG KELUAR (PERIODE TERFILTER)",stSubL);merges.push({s:{r:r,c:0},e:{r:r,c:4}});setC(r,5,totKeluar,stSubR,'#,##0" Kg  "');rowHeights[r]={hpt:22};r++;
-  setC(r,0,"SELISIH BERSIH (MASUK - KELUAR)",stGrdL);merges.push({s:{r:r,c:0},e:{r:r,c:4}});setC(r,5,totMasuk-totKeluar,stGrdR,'#,##0" Kg  "');rowHeights[r]={hpt:25};r++;
+  setC(r,0,"TOTAL BARANG KELUAR (PERIODE TERFILTER)",stSubL);merges.push({s:{r:r,c:0},e:{r:r,c:4}});setC(r,5,totKeluar,stSubR,'#,##0" Kg  "');setC(r,8,"",stSubL);rowHeights[r]={hpt:22};r++;
+  setC(r,0,"SELISIH BERSIH (MASUK - KELUAR)",stGrdL);merges.push({s:{r:r,c:0},e:{r:r,c:4}});setC(r,5,totMasuk-totKeluar,stGrdR,'#,##0" Kg  "');setC(r,8,"",stGrdL);rowHeights[r]={hpt:25};r++;
 
   rowHeights[r]={hpt:12};r++;
   for(var c=0;c<9;c++)setC(r,c,c===0?"Dicetak pada: "+ds(today())+" | CV. Berkah Bangunan Property | Divisi Trading TBS":"",sFoot);
@@ -864,7 +872,7 @@ function exportRiwayatExcel(){
 }
 
 function viewLaporan(){
-  var D=rd,m=D.slice(0,7),a=sums(function(x){return x.tanggal===D}),b=sums(function(x){return x.tanggal.slice(0,7)===m&&x.tanggal<=D}),exp=canExport();
+  var D=normalizeIsoDate(rd),m=D.slice(0,7),a=sums(function(x){return x.tanggal===D}),b=sums(function(x){return x.tanggal.slice(0,7)===m&&x.tanggal<=D}),exp=canExport();
   return'<h2>Laporan Perolehan TBS</h2><div style="max-width:640px"><label for="rd">Pilih tanggal laporan</label><input id="rd" data-f="rd" type="date" value="'+D+'"><div style="height:14px"></div>'+
     '<div class="rp"><div class="rp-h"><b>CV. Berkah Bangunan Property</b>Divisi Trading - TBS<br>Bulan '+BLN[+D.slice(5,7)-1]+' '+D.slice(0,4)+'</div><div class="rp-s">A. Perolehan hari ini, '+ds(D)+'</div>'+rtab(a)+'</div>'+
     '<div class="rp"><div class="rp-s">B. Total dari tanggal 01 sampai '+ds(D)+'</div>'+rtab(b)+'</div>'+
@@ -942,7 +950,7 @@ function viewSop(){
       '<div class="sop-box"><b>1. Aturan Waktu & Input Harian</b><ul>'+
         '<li>Semua tanggal dan jam transaksi mengacu pada <b>WITA (UTC+8)</b>.</li>'+
         '<li>Ketik berat dan nominal rupiah langsung dengan angka—titik ribuan otomatis muncul dan total rupiah dihitung otomatis.</li>'+
-        '<li>Tombol <b>Simpan Transaksi</b> memiliki perlindungan <i>anti-double-click</i>; tunggu hingga proses selesai sebelum menekan tombol lagi.</li>'+
+        '<li>Menekan <b>Enter</b> di kolom input akan memindahkan fokus ke kolom berikutnya; gunakan tombol <b>Simpan Transaksi</b> (yang memiliki perlindungan <i>anti-double-click</i>) untuk menyimpan.</li>'+
       '</ul></div>'+
       '<div class="sop-box"><b>2. Keamanan Data & Mutasi Kas (Anti-Salah / Anti-Duplikat)</b><ul>'+
         '<li>Jangan menghapus baris <code>catatan</code> atau <code>mutasi_kas</code> secara impulsif tanpa mencocokkan total tonase, nominal, dan rekap fisik (Kak Erna / Kak Nadia).</li>'+
@@ -1010,9 +1018,29 @@ function copy(t,okt){
   try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}
 }
 
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Enter")return;
+  var form=e.target&&e.target.closest?e.target.closest("form"):null;
+  if(!form||form.id!=="form-catat")return;
+  var target=e.target;
+  if(!(target instanceof HTMLElement))return;
+  if(target.tagName==="TEXTAREA")return;
+  if(target.tagName==="BUTTON"||target.type==="submit"){
+    if(state.busy)e.preventDefault();
+    return;
+  }
+  e.preventDefault();
+  var focusables=Array.from(form.querySelectorAll("input:not([type='hidden']):not([disabled]),select:not([disabled]),textarea:not([disabled]),button:not([disabled])")).filter(function(el){return el.offsetParent!==null});
+  var idx=focusables.indexOf(target);
+  if(idx!==-1&&idx+1<focusables.length){
+    focusables[idx+1].focus();
+  }
+});
+
 document.addEventListener("input",function(e){
   var el=e.target;
   if(!el)return;
+  if(el.id==="cd"&&el.value)catatDate=normalizeIsoDate(el.value);
   if(el.dataset&&el.dataset.fmt){
     formatNumInputEl(el,el.dataset.fmt==="dec");
   }
@@ -1023,6 +1051,7 @@ document.addEventListener("submit",function(e){
   var act=e.target.dataset&&e.target.dataset.fsubmit;
   if(!act)return;
   e.preventDefault();
+  if(e.target.id==="form-catat"&&document.activeElement&&document.activeElement.id!=="btn-simpan")return;
   var btn=e.target.querySelector('[data-a="'+act+'"]');
   if(btn&&!btn.disabled)btn.click();
 });
@@ -1052,8 +1081,8 @@ document.addEventListener("change",async function(e){
 
   var f=e.target.dataset&&e.target.dataset.f;if(!f)return;
   var v=e.target.value;
-  if(f==="rd"&&v)rd=v;
-  else if(f==="ra"&&v)ra=v;
+  if(f==="rd"&&v)rd=normalizeIsoDate(v);
+  else if(f==="ra"&&v)ra=normalizeIsoDate(v);
   else if(F.hasOwnProperty(f))F[f]=v;
   render();
 });
@@ -1067,6 +1096,12 @@ document.addEventListener("click",async function(e){
     showPw=!showPw;render();
     if($("u"))$("u").value=uVal;
     if($("p")){$("p").value=pVal;$("p").focus();}
+    return;
+  }
+
+  if(a==="resetcd"){
+    catatDate=today();
+    if($("cd"))$("cd").value=catatDate;
     return;
   }
 
@@ -1098,7 +1133,7 @@ document.addEventListener("click",async function(e){
     state.user=res.data.user;
     state.loading=true;render();
     await fetchAllData();
-    state.loading=false;tab="beranda";ct="masuk";showPw=false;render();
+    state.loading=false;tab="beranda";ct="masuk";catatDate=today();showPw=false;render();
     return;
   }
 
@@ -1115,10 +1150,11 @@ document.addEventListener("click",async function(e){
     return;
   }
 
-  if(a==="tab"){tab=v;render();return}
+  if(a==="tab"){if(v==="catat")catatDate=today();tab=v;render();return}
 
   if(a==="ct"){
-    var k={d:$("cd").value,l:$("cl").value,k:$("ck").value,h:$("ch")?$("ch").value:"",n:$("cn").value};
+    var k={d:$("cd")?normalizeIsoDate($("cd").value):catatDate,l:$("cl").value,k:$("ck").value,h:$("ch")?$("ch").value:"",n:$("cn").value};
+    catatDate=k.d;
     ct=v;render();
     if($("cd"))$("cd").value=k.d;
     if($("cl"))$("cl").value=k.l;
@@ -1150,27 +1186,34 @@ document.addEventListener("click",async function(e){
 
   if(a==="simpan"){
     if(state.busy)return;
-    var d=$("cd").value,l=$("cl").value,kg=parseNum($("ck").value),hrg=$("ch")?parseNum($("ch").value):0,catTxt=$("cn").value.trim();
-    if(isKaryawan()&&l!==state.profile.titik){setMsg("e","Anda hanya dapat mencatat untuk titik "+ln(state.profile.titik||"")+".");render();return}
+    state.busy=true;
+    var btnSimpanEl=$("btn-simpan");
+    if(btnSimpanEl){btnSimpanEl.disabled=true;btnSimpanEl.textContent="Menyimpan...";}
+
+    var d=normalizeIsoDate($("cd")?$("cd").value:catatDate);
+    catatDate=d;
+    var l=$("cl").value,kg=parseNum($("ck").value),hrg=$("ch")?parseNum($("ch").value):0,catTxt=$("cn").value.trim();
+
+    if(isKaryawan()&&l!==state.profile.titik){state.busy=false;setMsg("e","Anda hanya dapat mencatat untuk titik "+ln(state.profile.titik||"")+".");render();return}
     var totRp=Math.round(kg*hrg);
     var row=null,okMsg="";
 
     if(ct==="koreksi"){
       var df=Math.round((kg-stk(l))*1000)/1000;
-      if(!isAdmin()){setMsg("e","Koreksi stok hanya untuk admin.");render();return}
-      if(!d||!(kg>=0)){setMsg("e","Isi tanggal dan stok sebenarnya (angka 0 atau lebih).");render();return}
-      if(!catTxt){setMsg("e","Isi alasan koreksi supaya bisa dilacak.");render();return}
-      if(df===0){setMsg("k","Stok "+ln(l)+" sudah sama dengan hitungan kamu ("+num(kg)+" Kg). Tidak ada yang diubah.");render();return}
+      if(!isAdmin()){state.busy=false;setMsg("e","Koreksi stok hanya untuk admin.");render();return}
+      if(!d||!(kg>=0)){state.busy=false;setMsg("e","Isi tanggal dan stok sebenarnya (angka 0 atau lebih).");render();return}
+      if(!catTxt){state.busy=false;setMsg("e","Isi alasan koreksi supaya bisa dilacak.");render();return}
+      if(df===0){state.busy=false;setMsg("k","Stok "+ln(l)+" sudah sama dengan hitungan kamu ("+num(kg)+" Kg). Tidak ada yang diubah.");render();return}
       row={tanggal:d,titik:l,jenis:df>0?"masuk":"keluar",kg:Math.abs(df),koreksi:true,harga_satuan:0,total_rp:0,catatan:"Koreksi stok: "+catTxt,dibuat_oleh:state.user.id,client_id:uuid()};
       okMsg="Stok "+ln(l)+" dikoreksi menjadi "+num(kg)+" Kg.";
     }else{
-      if(!d||!(kg>0)){setMsg("e","Isi tanggal dan berat Kg (angka lebih dari 0).");render();return}
-      if(ct==="keluar"&&kg>stk(l)){setMsg("e","Stok "+ln(l)+" tidak cukup. Sisa "+num(stk(l))+" Kg.");render();return}
+      if(!d||!(kg>0)){state.busy=false;setMsg("e","Isi tanggal dan berat Kg (angka lebih dari 0).");render();return}
+      if(ct==="keluar"&&kg>stk(l)){state.busy=false;setMsg("e","Stok "+ln(l)+" tidak cukup. Sisa "+num(stk(l))+" Kg.");render();return}
       row={tanggal:d,titik:l,jenis:ct,kg:kg,koreksi:false,harga_satuan:hrg,total_rp:totRp,catatan:catTxt||null,dibuat_oleh:state.user.id,client_id:uuid()};
       okMsg="Tersimpan: "+(ct==="masuk"?"Beli":"Jual")+" "+num(kg)+" Kg di "+ln(l)+(totRp>0?" ("+rp(totRp)+")":"")+".";
     }
 
-    state.busy=true;render();
+    render();
     var ins=await sb.from("catatan").insert(row).select().single();
     if(ins.error&&/client_id|duplicate|unique/i.test(ins.error.message)){
       var dupCheck=await sb.from("catatan").select("*").eq("client_id",row.client_id).maybeSingle();
