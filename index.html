@@ -5,7 +5,7 @@
 <title>Trading-TBS BBP — CV. Berkah Bangunan Property</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
 :root{--bg:#eef2ea;--card:#fff;--ink:#1d2a1f;--mute:#5d6b5f;--g:#1f5130;--g2:#2f7a47;--oil:#e6a817;--red:#b3392b;--line:#d5dccf;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -83,11 +83,6 @@ nav button.on{color:var(--g);box-shadow:inset 0 3px 0 var(--oil)}
 .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.75rem;font-weight:700}
 .badge.on{background:#dff3e5;color:#124a25}.badge.off{background:#fde4e0;color:#7b1d12}.badge.blue{background:#dbeafe;color:#1e3a8a}
 
-.maint-wrap{max-width:520px;margin:10vh auto 0;text-align:center}
-.maint-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 8px 24px rgba(0,0,0,.06)}
-.maint-badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:.8rem;font-weight:700;background:#fef3c7;color:#92400e;margin-bottom:10px}
-.maint-wrap h1{margin:0 0 8px;color:var(--g);font-size:1.65rem}
-.maint-wrap p{margin:0 0 18px;color:var(--mute)}
 .cs-box{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:10px}
 .cs-num{font-size:1.4rem;font-weight:800;color:var(--g);margin:6px 0}
 .badge.kor{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}
@@ -117,7 +112,6 @@ var tab="beranda",msg=null,per="bulan",ct="masuk",kt="masuk",showPw=false;
 var BLN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 var BS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
-var IS_MAINTENANCE=false;
 var WITA_OFFSET_MS=8*60*60*1000;
 
 function nowWitaDate(){
@@ -195,7 +189,7 @@ function isAdmin(){return state.profile&&normRole(state.profile.role)==="admin"}
 function isMgmt(){return state.profile&&(normRole(state.profile.role)==="management"||normRole(state.profile.role)==="pemantau")}
 function isKaryawan(){return state.profile&&normRole(state.profile.role)==="karyawan"}
 function canSeeAll(){return isAdmin()||isMgmt()}
-function canExport(){return isAdmin()||isMgmt()}
+function canExport(){return isAdmin()}
 function canInput(){return state.profile&&(normRole(state.profile.role)==="admin"||normRole(state.profile.role)==="karyawan")}
 
 function activeTitik(){
@@ -343,6 +337,12 @@ function viewCatat(){
     '<label for="cn">Catatan / Keterangan (boleh kosong)</label><input id="cn" placeholder="Contoh: truk KT 1234 atau kirim ke PKS">'+
     '<small style="display:block;margin-top:8px">Tekan <b>Enter</b> untuk pindah ke kolom berikutnya; klik <b>Simpan Transaksi</b> untuk menyimpan.</small>'+
     note()+'<div style="height:14px"></div><button type="submit" id="btn-simpan" class="btn" data-a="simpan"'+(state.busy?' disabled':'')+'>'+(state.busy?'Menyimpan...':'Simpan Transaksi')+'</button></form>';
+}
+
+function keepForm(fn){
+  var sv=$("cd")?{d:$("cd").value,l:$("cl").value,k:$("ck").value,h:$("ch")?$("ch").value:"",n:$("cn").value}:null;
+  fn();
+  if(sv&&$("cd")){$("cd").value=sv.d||catatDate;$("cl").value=sv.l;$("ck").value=sv.k;if($("ch"))$("ch").value=sv.h;$("cn").value=sv.n;updateCalcPreview()}
 }
 
 function updateCalcPreview(){
@@ -937,15 +937,6 @@ function viewCs(){
     '</div>';
 }
 
-function viewMaintenance(){
-  return'<div class="maint-wrap"><div class="maint-card">'+
-    '<span class="maint-badge">PEMELIHARAAN SISTEM • WITA (UTC+8)</span>'+
-    '<h1>Sedang Dalam Pembaruan</h1>'+
-    '<p>Sistem <b>Trading-TBS BBP</b> sedang memperbarui tampilan dan data agar lebih akurat. Silakan tunggu beberapa saat lalu muat ulang halaman.</p>'+
-    '<button type="button" class="btn" data-a="refresh">Cek Status & Muat Ulang</button>'+
-  '</div></div>';
-}
-
 function viewLogin(){
   var eyeOpen='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
   var eyeOff='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
@@ -958,12 +949,6 @@ function viewLogin(){
 
 function render(){
   var a=$("app");
-  if(IS_MAINTENANCE){
-    a.className="";
-    a.innerHTML=viewMaintenance();
-    msg=null;
-    return;
-  }
   if(state.loading){a.className="";a.innerHTML='<div class="empty">Memuat data dari server...</div>';return}
   a.className=state.user&&state.profile?"in":"";
   if(!state.user||!state.profile){a.innerHTML=viewLogin();msg=null;return}
@@ -1161,20 +1146,21 @@ document.addEventListener("click",async function(e){
     var btnSimpanEl=$("btn-simpan");
     if(btnSimpanEl){btnSimpanEl.disabled=true;btnSimpanEl.textContent="Menyimpan...";}
 
-    var d=normalizeIsoDate($("cd")?$("cd").value:catatDate);
+    var d=$("cd")?$("cd").value:"";
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){state.busy=false;setMsg("e","Tanggal belum dipilih atau tidak lengkap. Pilih tanggalnya lagi, lalu tekan Simpan.");keepForm(render);return}
     catatDate=d;
     var jenisAktif=ct==="keluar"?"keluar":"masuk";
     var l=$("cl").value,kg=parseNum($("ck").value),hrg=$("ch")?parseNum($("ch").value):0,catTxt=$("cn").value.trim();
 
-    if(isKaryawan()&&l!==state.profile.titik){state.busy=false;setMsg("e","Anda hanya dapat mencatat untuk titik "+ln(state.profile.titik||"")+".");render();return}
+    if(isKaryawan()&&l!==state.profile.titik){state.busy=false;setMsg("e","Anda hanya dapat mencatat untuk titik "+ln(state.profile.titik||"")+".");keepForm(render);return}
     var totRp=Math.round(kg*hrg);
 
-    if(!d||!(kg>0)){state.busy=false;setMsg("e","Isi tanggal dan berat Kg (angka lebih dari 0).");render();return}
-    if(jenisAktif==="keluar"&&kg>stk(l)){state.busy=false;setMsg("e","Stok "+ln(l)+" tidak cukup. Sisa "+num(stk(l))+" Kg.");render();return}
+    if(!d||!(kg>0)){state.busy=false;setMsg("e","Isi berat Kg (angka lebih dari 0).");keepForm(render);return}
+    if(jenisAktif==="keluar"&&kg>stk(l)){state.busy=false;setMsg("e","Stok "+ln(l)+" tidak cukup. Sisa "+num(stk(l))+" Kg.");keepForm(render);return}
     var row={tanggal:d,titik:l,jenis:jenisAktif,kg:kg,koreksi:false,harga_satuan:hrg,total_rp:totRp,catatan:catTxt||null,dibuat_oleh:state.user.id,client_id:uuid()};
-    var okMsg="Tersimpan: "+(jenisAktif==="masuk"?"Beli":"Jual")+" "+num(kg)+" Kg di "+ln(l)+(totRp>0?" ("+rp(totRp)+")":"")+".";
-
-    render();
+    var okMsg="Tersimpan: "+(jenisAktif==="masuk"?"Beli":"Jual")+" "+num(kg)+" Kg di "+ln(l)+(totRp>0?" ("+rp(totRp)+")":"")+", tanggal "+d.split("-").reverse().join("-")+".";
+    var raw={k:$("ck").value,h:$("ch")?$("ch").value:"",n:$("cn").value};
+    $("ck").value="";if($("ch"))$("ch").value="";$("cn").value="";updateCalcPreview();
     var ins=await sb.from("catatan").insert(row).select().single();
     if(ins.error&&/client_id|duplicate|unique/i.test(ins.error.message)){
       var dupCheck=await sb.from("catatan").select("*").eq("client_id",row.client_id).maybeSingle();
@@ -1182,36 +1168,15 @@ document.addEventListener("click",async function(e){
     }
     if(ins.error){
       state.busy=false;
-      setMsg("e","Gagal menyimpan ke database: "+ins.error.message);
-      render();return;
+      setMsg("e","Gagal menyimpan ke database: "+ins.error.message+". Isian dikembalikan, coba simpan lagi.");
+      keepForm(render);
+      if($("ck")&&!$("ck").value){$("ck").value=raw.k;if($("ch"))$("ch").value=raw.h;$("cn").value=raw.n;updateCalcPreview()}
+      return;
     }
-    if(totRp>0){
-      var kasJenis=jenisAktif==="masuk"?"keluar":"masuk";
-      var kasSumber=jenisAktif==="masuk"?"beli_tbs":"jual_tbs";
-      var kasKet=(jenisAktif==="masuk"?"Beli TBS ":"Jual TBS ")+num(kg)+" Kg @ "+rp(hrg)+"/Kg"+(catTxt?" — "+catTxt:"");
-      var kasPayload={
-        tanggal:d,
-        jam:nowTime(),
-        jenis:kasJenis,
-        sumber:kasSumber,
-        nominal:totRp,
-        titik:l,
-        catatan_id:ins.data.id,
-        keterangan:kasKet,
-        dibuat_oleh:state.user.id,
-        client_id:row.client_id
-      };
-      var kIns=await sb.from("mutasi_kas").insert(kasPayload);
-      if(kIns.error&&/client_id/i.test(kIns.error.message)){
-        delete kasPayload.client_id;
-        kIns=await sb.from("mutasi_kas").insert(kasPayload);
-      }
-    }
-    await sb.from("jejak").insert({oleh:state.user.id,aksi:"tambah",catatan_id:ins.data.id,baru:ins.data});
     await fetchAllData();
     state.busy=false;
     setMsg("k",okMsg+" Stok "+ln(l)+" sekarang "+num(stk(l))+" Kg.");
-    render();return;
+    keepForm(render);return;
   }
 
   if(a==="simpankas"){
@@ -1274,7 +1239,6 @@ document.addEventListener("click",async function(e){
       setMsg("e","Gagal menghapus catatan: "+del.error.message);
       render();return;
     }
-    await sb.from("jejak").insert({oleh:state.user.id,aksi:"hapus",catatan_id:target.id,lama:target});
     await fetchAllData();
     state.busy=false;
     setMsg("k","Catatan berhasil dihapus (mutasi kas terkait otomatis disesuaikan).");
